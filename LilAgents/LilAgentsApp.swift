@@ -51,6 +51,20 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         soundItem.state = .on
         menu.addItem(soundItem)
 
+        // Agent Mode submenu
+        let modeItem = NSMenuItem(title: "Agent Mode", action: nil, keyEquivalent: "")
+        let modeMenu = NSMenu()
+        let currentModeId = AgentMode.current.id
+        for (i, mode) in AgentMode.allModes.enumerated() {
+            let item = NSMenuItem(title: "\(mode.name) — \(mode.description)", action: #selector(switchAgentMode(_:)), keyEquivalent: "")
+            item.tag = i
+            item.image = NSImage(systemSymbolName: mode.icon, accessibilityDescription: mode.name)
+            item.state = mode.id == currentModeId ? .on : .off
+            modeMenu.addItem(item)
+        }
+        modeItem.submenu = modeMenu
+        menu.addItem(modeItem)
+
         // Theme submenu
         let themeItem = NSMenuItem(title: "Style", action: nil, keyEquivalent: "")
         let themeMenu = NSMenu()
@@ -97,6 +111,27 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     // MARK: - Menu Actions
+
+    @objc func switchAgentMode(_ sender: NSMenuItem) {
+        let idx = sender.tag
+        guard idx < AgentMode.allModes.count else { return }
+        let newMode = AgentMode.allModes[idx]
+
+        // Skip if already selected
+        guard newMode.id != AgentMode.current.id else { return }
+
+        AgentMode.current = newMode
+
+        // Update checkmarks
+        if let modeMenu = sender.menu {
+            for item in modeMenu.items {
+                item.state = item.tag == idx ? .on : .off
+            }
+        }
+
+        // Reset all character sessions so they pick up the new mode on next open
+        controller?.characters.forEach { $0.resetSession() }
+    }
 
     @objc func switchTheme(_ sender: NSMenuItem) {
         let idx = sender.tag

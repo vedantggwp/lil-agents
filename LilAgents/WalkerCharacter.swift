@@ -107,6 +107,19 @@ class WalkerCharacter {
 
     // MARK: - Click Handling & Popover
 
+    /// Tears down the current Claude session so the next popover open
+    /// launches a fresh session with whatever AgentMode.current is set to.
+    func resetSession() {
+        claudeSession?.terminate()
+        claudeSession = nil
+        popoverWindow?.orderOut(nil)
+        popoverWindow = nil
+        terminalView = nil
+        if isIdleForPopover {
+            closePopover()
+        }
+    }
+
     func handleClick() {
         if isOnboarding {
             openOnboardingPopover()
@@ -194,7 +207,7 @@ class WalkerCharacter {
         hideBubble()
 
         if claudeSession == nil {
-            let session = ClaudeSession()
+            let session = ClaudeSession(agentMode: AgentMode.current)
             claudeSession = session
             wireSession(session)
             session.start()
@@ -311,10 +324,12 @@ class WalkerCharacter {
         titleBar.layer?.backgroundColor = t.titleBarBg.cgColor
         container.addSubview(titleBar)
 
-        let titleLabel = NSTextField(labelWithString: t.titleString)
+        let mode = claudeSession?.agentMode ?? AgentMode.current
+        let titleText = mode.id == "general" ? t.titleString : "\(t.titleString) · \(mode.name)"
+        let titleLabel = NSTextField(labelWithString: titleText)
         titleLabel.font = t.titleFont
         titleLabel.textColor = t.titleText
-        titleLabel.frame = NSRect(x: 12, y: 6, width: 200, height: 16)
+        titleLabel.frame = NSRect(x: 12, y: 6, width: 300, height: 16)
         titleBar.addSubview(titleLabel)
 
         let sep = NSView(frame: NSRect(x: 0, y: popoverHeight - 29, width: popoverWidth, height: 1))

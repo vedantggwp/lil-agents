@@ -1,6 +1,7 @@
 import Foundation
 
 class ClaudeSession {
+    let agentMode: AgentMode
     private var process: Process?
     private var inputPipe: Pipe?
     private var outputPipe: Pipe?
@@ -25,6 +26,10 @@ class ClaudeSession {
         let text: String
     }
     var history: [Message] = []
+
+    init(agentMode: AgentMode = .general) {
+        self.agentMode = agentMode
+    }
 
     // MARK: - Process Lifecycle
 
@@ -130,13 +135,17 @@ class ClaudeSession {
     private func launchProcess(claudePath: String) {
         let proc = Process()
         proc.executableURL = URL(fileURLWithPath: claudePath)
-        proc.arguments = [
+        var args = [
             "-p",
             "--output-format", "stream-json",
             "--input-format", "stream-json",
             "--verbose",
             "--dangerously-skip-permissions"
         ]
+        if let prompt = agentMode.systemPrompt {
+            args += ["--append-system-prompt", prompt]
+        }
+        proc.arguments = args
         proc.currentDirectoryURL = FileManager.default.homeDirectoryForCurrentUser
 
         // Use the shell environment captured from the user's login shell, not Xcode's
